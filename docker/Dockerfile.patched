@@ -1,0 +1,16 @@
+# Optional: the demo image with a changed wheel anomaly check (vins_estimator/src/estimator/estimator.cpp, line 629).
+#   wheel_check_extrinsic.patch  both displacements at the IMU position, with rotation and lever arm of body_T_wheel (default)
+#   wheel_check_norm.patch       difference of the two displacement norms, one line
+# See docker/REPLICATION_LOG.md: each one helps on some sequences only.
+#
+# Build:  docker build -f docker/Dockerfile.patched -t ground-fusion:patched .
+#         (for the other patch: --build-arg PATCH=wheel_check_norm.patch)
+# Run:    docker run --rm -e SEQS=anomaly -v "$PWD/gf_data:/data:ro" ground-fusion:patched
+FROM ground-fusion:demo
+ARG PATCH=wheel_check_extrinsic.patch
+USER root
+COPY docker/patches/${PATCH} /tmp/wheel_check.patch
+RUN cd /catkin_ws/src/Ground-Fusion && patch -p1 < /tmp/wheel_check.patch \
+    && . /opt/ros/noetic/setup.sh && cd /catkin_ws \
+    && catkin_make -DCMAKE_BUILD_TYPE=Release -DCUDA_FOUND=FALSE -j2 vins_node
+USER gf

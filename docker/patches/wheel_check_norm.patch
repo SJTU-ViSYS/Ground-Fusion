@@ -1,0 +1,11 @@
+--- a/vins_estimator/src/estimator/estimator.cpp
++++ b/vins_estimator/src/estimator/estimator.cpp
+@@ -626,7 +626,7 @@ void Estimator::processMeasurements()
+                     processWheel(velWheelVector[i].first, dt, velWheelVector[i].second, gyrWheelVector[i].second);
+                 }
+ 
+-                double dis = (dP_wheel - dP_imu).norm();
++                double dis = std::abs(dP_wheel.norm() - dP_imu.norm());
+                 // cout << "imu wheel dis:" << dis << endl;
+ 
+                 // << endl;

@@ -1,0 +1,27 @@
+--- a/vins_estimator/src/estimator/estimator.cpp
++++ b/vins_estimator/src/estimator/estimator.cpp
+@@ -610,6 +610,7 @@
+             }
+             if (USE_WHEEL)
+             {
++                const Matrix3d R_prev = Rs[frame_count]; // before processWheel changes it
+                 dP_wheel[0] = 0, dP_wheel[1] = 0, dP_wheel[2] = 0;
+                 for (size_t i = 0; i < velWheelVector.size(); i++)
+                 {
+@@ -626,7 +627,15 @@
+                     processWheel(velWheelVector[i].first, dt, velWheelVector[i].second, gyrWheelVector[i].second);
+                 }
+ 
+-                double dis = (dP_wheel - dP_imu).norm();
++                // Wheel displacement expressed at the IMU: extrinsic rotation and lever arm (v_imu = v_wheel - w x tio)
++                Vector3d mean_vel(0, 0, 0), mean_gyr(0, 0, 0);
++                for (const auto &vel : velWheelVector)
++                    mean_vel += vel.second / velWheelVector.size();
++                for (const auto &gyr : gyrVector)
++                    mean_gyr += (gyr.second - Bgs[frame_count]) / gyrVector.size();
++                const Vector3d dP_wheel_at_imu =
++                    (curTime - prevTime) * (R_prev * (rio * mean_vel - mean_gyr.cross(tio)));
++                double dis = (dP_wheel_at_imu - dP_imu).norm();
+                 // cout << "imu wheel dis:" << dis << endl;
+ 
+                 // << endl;
